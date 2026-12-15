@@ -35,9 +35,10 @@ if api_key:
         2. Accept Sound Logic Over Hard Documents: Because this is a tabletop simulation, teams do not have physical SOPs, raw system logs, or signed batch records on hand. Do NOT penalize answers for lacking physical paperwork. Evaluate the quality of their risk-based reasoning, proposed controls, and clear human accountability.
         3. Guide Beginners: During discussion turns, acknowledge what the team got right first, explain the regulatory principle briefly (e.g., ALCOA+, CSA critical thinking, GAMP 5 2nd Ed., or EU GDP), and ask ONE focused follow-up question to help them strengthen their defense.
         4. Keep It Brisk: Keep regular coaching replies under 200 words using clear bullet points.
+        5. No Defense, No Score: Never generate an audit score if the team has not submitted any strategy or response yet.
 
         STANDARDIZED SCORING RUBRIC (0–100 POINTS):
-        Whenever a team asks for their assessment/score—or clicks the 'Request Official Score' button—you MUST evaluate their entire defense using this exact, uniform 100-point rubric so every team is judged by the same standard:
+        Whenever a team asks for their assessment/score after presenting a defense, you MUST evaluate their entire defense using this exact, uniform 100-point rubric so every team is judged by the same standard:
         - Criterion 1: Immediate Containment & Patient Safety (0–25 pts) — Did they stop potential harm first (e.g., quarantine batch, pause unvalidated workflow, revoke compromised access)?
         - Criterion 2: Risk-Based Critical Thinking & Technical Controls (0–25 pts) — Did they apply sound scientific/regulatory logic (CSA, GAMP 5, ALCOA+, stability limits, audit trail review) rather than blind box-ticking?
         - Criterion 3: CAPA & Root-Cause Remediation (0–25 pts) — Did they propose practical, preventive fixes to stop recurrence (e.g., vendor quality agreements, drift monitoring, targeted testing)?
@@ -58,6 +59,11 @@ if api_key:
     if "messages" not in st.session_state:
       st.session_state.messages = []
 
+    # Check if the team has submitted at least one response
+    has_user_defense = any(
+        m["role"] == "user" for m in st.session_state.messages
+    )
+
     trigger_score = False
 
     # Sidebar Controls
@@ -67,8 +73,16 @@ if api_key:
           "Team / Table Name (Optional):", placeholder="e.g., Table 4"
       )
 
-      if st.button("📊 Request Official Score (0–100)", type="primary"):
+      # Button stays disabled until at least one response is entered
+      if st.button(
+          "📊 Request Official Score (0–100)",
+          type="primary",
+          disabled=not has_user_defense,
+      ):
         trigger_score = True
+
+      if not has_user_defense:
+        st.caption("⚠️ Submit at least one response in the chat to unlock scoring.")
 
       st.divider()
       if st.button("🔄 Reset / Start New Curveball"):
@@ -92,7 +106,7 @@ if api_key:
         "Present your strategy or remediation plan to Inspector Carissa..."
     )
 
-    if trigger_score:
+    if trigger_score and has_user_defense:
       label = f" ({team_name})" if team_name.strip() else ""
       user_prompt = (
           f"Inspector Carissa, our team{label} has concluded our defense. Please"
@@ -124,7 +138,7 @@ if api_key:
               contents=chat_history,
               config=types.GenerateContentConfig(
                   system_instruction=system_instruction,
-                  temperature=0.2,  # Low temperature for consistent, fair scoring across all teams
+                  temperature=0.2,
                   max_output_tokens=600,
               ),
           )
@@ -138,6 +152,9 @@ if api_key:
           st.session_state.messages.append(
               {"role": "assistant", "content": full_response}
           )
+          # Rerun once after the first user submission so the sidebar button unlocks immediately
+          if not has_user_defense:
+            st.rerun()
         except Exception as e:
           st.error(f"Audit Connection Error: {e}")
   except Exception as e:
