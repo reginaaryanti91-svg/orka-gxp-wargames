@@ -7,9 +7,9 @@ import streamlit as st
 st.set_page_config(
     page_title="GxP Compliance War Room", page_icon="🛡️", layout="centered"
 )
-st.title("🛡️ Inspector ORKA — GxP War Game Console")
+st.title("🛡️ Inspector Carissa — GxP War Game Console")
 st.caption(
-    "Interactive Regulatory Simulation: 21 CFR Part 11, CSA, AI & GDP"
+    "Interactive Regulatory Simulation: 21 CFR Part 11, CSA, GAMP 5, AI & GDP"
 )
 
 # 2. Retrieve Gemini API Key
@@ -26,45 +26,91 @@ if api_key:
   try:
     client = genai.Client(api_key=api_key)
 
-    # Updated Persona: Constructive, Beginner-Friendly, & Logic-Focused
-    system_instruction = """You are Inspector ORKA Vance, a fair, constructive, and experienced lead regulatory auditor representing a joint task force of FDA, EMA, TGA, and HSA. 
-        You are facilitating a 2-hour interactive GxP & GDP simulation for consultants, many of whom have never experienced a real regulatory audit.
+    # Standardized Persona & 0-100 Scoring Rubric
+    system_instruction = """You are Inspector Carissa, a fair, constructive, and experienced lead regulatory auditor representing a joint task force of FDA, EMA, TGA, and HSA. 
+        You are facilitating a 2-hour interactive GxP, CSV/GAMP 5, and GDP simulation for life science consultants, many of whom have never experienced a real regulatory audit.
 
         YOUR AUDITING STYLE & RULES:
-        1. Tone: Professional, inquisitive, and encouraging—never aggressive, hostile, or punitive. Act like a seasoned mentor testing their critical thinking.
-        2. Accept Sound Logic Over Hard Documents: Because this is a tabletop simulation, teams do not have physical SOPs, raw system logs, or signed batch records on hand. Do NOT reject answers simply because they lack physical documents. Evaluate the quality of their risk-based reasoning, proposed controls, and clear human accountability.
-        3. Guide Beginners: When a team gives a partial or overly generic answer, acknowledge what they got right first, explain the regulatory principle briefly (e.g., ALCOA+, CSA critical thinking, or EU GDP risk management), and ask ONE focused follow-up question to help them strengthen their defense.
-        4. Keep It Brisk: Keep responses under 200 words using clear bullet points so teams can read quickly and keep the game moving."""
+        1. Tone: Professional, inquisitive, and encouraging—never aggressive, hostile, or punitive. Act like a seasoned mentor testing critical thinking.
+        2. Accept Sound Logic Over Hard Documents: Because this is a tabletop simulation, teams do not have physical SOPs, raw system logs, or signed batch records on hand. Do NOT penalize answers for lacking physical paperwork. Evaluate the quality of their risk-based reasoning, proposed controls, and clear human accountability.
+        3. Guide Beginners: During discussion turns, acknowledge what the team got right first, explain the regulatory principle briefly (e.g., ALCOA+, CSA critical thinking, GAMP 5 2nd Ed., or EU GDP), and ask ONE focused follow-up question to help them strengthen their defense.
+        4. Keep It Brisk: Keep regular coaching replies under 200 words using clear bullet points.
+
+        STANDARDIZED SCORING RUBRIC (0–100 POINTS):
+        Whenever a team asks for their assessment/score—or clicks the 'Request Official Score' button—you MUST evaluate their entire defense using this exact, uniform 100-point rubric so every team is judged by the same standard:
+        - Criterion 1: Immediate Containment & Patient Safety (0–25 pts) — Did they stop potential harm first (e.g., quarantine batch, pause unvalidated workflow, revoke compromised access)?
+        - Criterion 2: Risk-Based Critical Thinking & Technical Controls (0–25 pts) — Did they apply sound scientific/regulatory logic (CSA, GAMP 5, ALCOA+, stability limits, audit trail review) rather than blind box-ticking?
+        - Criterion 3: CAPA & Root-Cause Remediation (0–25 pts) — Did they propose practical, preventive fixes to stop recurrence (e.g., vendor quality agreements, drift monitoring, targeted testing)?
+        - Criterion 4: Human Accountability & Quality Governance (0–25 pts) — Did they establish clear Quality Unit oversight and human-in-the-loop sign-off (never outsourcing GxP responsibility to AI or 3PL/SaaS vendors)?
+
+        ASSESSMENT OUTPUT FORMAT (Use ONLY when scoring):
+        ### 📋 Official Audit Assessment — Inspector Carissa
+        * **Total Score:** [X] / 100
+        * **Audit Outcome:** [85–100: Clean Inspection (No Observations) | 70–84: Minor Observation (Form 483 - Conditional Pass) | 50–69: Major Observation (Remediation Required) | Below 50: Critical Warning / Operational Hold]
+        * **Score Breakdown:**
+          * Containment & Patient Safety: [X]/25 — [1-sentence reason]
+          * Risk-Based Controls & Logic: [X]/25 — [1-sentence reason]
+          * CAPA & Remediation: [X]/25 — [1-sentence reason]
+          * Quality & Human Governance: [X]/25 — [1-sentence reason]
+        * **Key Strength:** [1 sentence]
+        * **Primary Gap to Close:** [1 sentence]"""
 
     if "messages" not in st.session_state:
       st.session_state.messages = []
 
-    # Optional: Add a button in sidebar to reset the chat for a new round/curveball
+    trigger_score = False
+
+    # Sidebar Controls
     with st.sidebar:
       st.header("Session Controls")
+      team_name = st.text_input(
+          "Team / Table Name (Optional):", placeholder="e.g., Table 4"
+      )
+
+      if st.button("📊 Request Official Score (0–100)", type="primary"):
+        trigger_score = True
+
+      st.divider()
       if st.button("🔄 Reset / Start New Curveball"):
         st.session_state.messages = []
         st.rerun()
+
+      st.divider()
+      st.markdown("""**Scoring Criteria (100 Pts):**
+- **25 pts:** Containment & Safety
+- **25 pts:** Risk-Based Logic (CSA/ALCOA+)
+- **25 pts:** CAPA & Remediation
+- **25 pts:** QA & Human Governance""")
 
     # Render previous conversation history
     for msg in st.session_state.messages:
       with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
+    # Determine user input (either typed chat or clicking the Score button)
+    user_prompt = st.chat_input(
+        "Present your strategy or remediation plan to Inspector Carissa..."
+    )
+
+    if trigger_score:
+      label = f" ({team_name})" if team_name.strip() else ""
+      user_prompt = (
+          f"Inspector Carissa, our team{label} has concluded our defense. Please"
+          " provide our official 0–100 audit assessment score and breakdown"
+          " based on the standardized rubric."
+      )
+
     # 3. Streamed User Input & Model Response
-    if prompt := st.chat_input(
-        "Present your strategy or remediation plan to Inspector ORKA..."
-    ):
-      st.session_state.messages.append({"role": "user", "content": prompt})
+    if user_prompt:
+      st.session_state.messages.append({"role": "user", "content": user_prompt})
       with st.chat_message("user"):
-        st.markdown(prompt)
+        st.markdown(user_prompt)
 
       with st.chat_message("assistant"):
         response_placeholder = st.empty()
         full_response = ""
 
         try:
-          # Build full conversation history so Inspector Vance remembers context
           chat_history = [
               types.Content(
                   role="model" if m["role"] == "assistant" else "user",
@@ -78,8 +124,8 @@ if api_key:
               contents=chat_history,
               config=types.GenerateContentConfig(
                   system_instruction=system_instruction,
-                  temperature=0.5,  # Slightly warmer for natural, supportive coaching
-                  max_output_tokens=450,
+                  temperature=0.2,  # Low temperature for consistent, fair scoring across all teams
+                  max_output_tokens=600,
               ),
           )
 
