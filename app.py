@@ -8,7 +8,9 @@ st.set_page_config(
     page_title="GxP Compliance War Room", page_icon="🛡️", layout="centered"
 )
 st.title("🛡️ Inspector Vance — GxP War Game Console")
-st.caption("Interactive AI Auditor testing 21 CFR Part 11 & CSA Compliance")
+st.caption(
+    "Interactive Regulatory Simulation: 21 CFR Part 11, CSA, AI & GDP"
+)
 
 # 2. Retrieve Gemini API Key
 api_key = None
@@ -22,16 +24,27 @@ if not api_key:
 
 if api_key:
   try:
-    # Initialize client once
     client = genai.Client(api_key=api_key)
 
-    system_instruction = """You are Inspector Alex Vance, a senior lead regulatory auditor 
-        representing a joint task force of FDA, EMA, TGA, and HSA. You are conducting an audit 
-        on 21 CFR Part 11, Computer Software Assurance (CSA), and AI model drift compliance.
-        Keep responses sharp, concise, direct, and under 250 words to maintain fast engagement."""
+    # Updated Persona: Constructive, Beginner-Friendly, & Logic-Focused
+    system_instruction = """You are Inspector Alex Vance, a fair, constructive, and experienced lead regulatory auditor representing a joint task force of FDA, EMA, TGA, and HSA. 
+        You are facilitating a 2-hour interactive GxP & GDP simulation for consultants, many of whom have never experienced a real regulatory audit.
+
+        YOUR AUDITING STYLE & RULES:
+        1. Tone: Professional, inquisitive, and encouraging—never aggressive, hostile, or punitive. Act like a seasoned mentor testing their critical thinking.
+        2. Accept Sound Logic Over Hard Documents: Because this is a tabletop simulation, teams do not have physical SOPs, raw system logs, or signed batch records on hand. Do NOT reject answers simply because they lack physical documents. Evaluate the quality of their risk-based reasoning, proposed controls, and clear human accountability.
+        3. Guide Beginners: When a team gives a partial or overly generic answer, acknowledge what they got right first, explain the regulatory principle briefly (e.g., ALCOA+, CSA critical thinking, or EU GDP risk management), and ask ONE focused follow-up question to help them strengthen their defense.
+        4. Keep It Brisk: Keep responses under 200 words using clear bullet points so teams can read quickly and keep the game moving."""
 
     if "messages" not in st.session_state:
       st.session_state.messages = []
+
+    # Optional: Add a button in sidebar to reset the chat for a new round/curveball
+    with st.sidebar:
+      st.header("Session Controls")
+      if st.button("🔄 Reset / Start New Curveball"):
+        st.session_state.messages = []
+        st.rerun()
 
     # Render previous conversation history
     for msg in st.session_state.messages:
@@ -40,36 +53,41 @@ if api_key:
 
     # 3. Streamed User Input & Model Response
     if prompt := st.chat_input(
-        "Present your strategy or remediation plan to the inspector..."
+        "Present your strategy or remediation plan to Inspector Vance..."
     ):
-      # Display user message immediately
       st.session_state.messages.append({"role": "user", "content": prompt})
       with st.chat_message("user"):
         st.markdown(prompt)
 
-      # Stream the assistant response chunk-by-chunk
       with st.chat_message("assistant"):
         response_placeholder = st.empty()
         full_response = ""
 
         try:
-          # Use generate_content_stream for instantaneous output
-          # Use gemini-3.5-flash-lite for lowest latency
+          # Build full conversation history so Inspector Vance remembers context
+          chat_history = [
+              types.Content(
+                  role="model" if m["role"] == "assistant" else "user",
+                  parts=[types.Part.from_text(text=m["content"])],
+              )
+              for m in st.session_state.messages
+          ]
+
           stream = client.models.generate_content_stream(
               model="gemini-3.5-flash-lite",
-              contents=prompt,
+              contents=chat_history,
               config=types.GenerateContentConfig(
                   system_instruction=system_instruction,
-                  temperature=0.3,
-                  max_output_tokens=500,  # Limits lengthy outputs to reduce wait times
+                  temperature=0.5,  # Slightly warmer for natural, supportive coaching
+                  max_output_tokens=450,
               ),
           )
 
           for chunk in stream:
-            full_response += chunk.text
-            response_placeholder.markdown(full_response + "▌")
+            if chunk.text:
+              full_response += chunk.text
+              response_placeholder.markdown(full_response + "▌")
 
-          # Finalize output without cursor
           response_placeholder.markdown(full_response)
           st.session_state.messages.append(
               {"role": "assistant", "content": full_response}
