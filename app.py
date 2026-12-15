@@ -7,7 +7,7 @@ import streamlit as st
 st.set_page_config(
     page_title="GxP Compliance War Room", page_icon="🛡️", layout="centered"
 )
-st.title("🛡️ Inspector Vance — GxP War Game Console")
+st.title("🛡️ Inspector ORKA — GxP War Game Console")
 st.caption(
     "Interactive Regulatory Simulation: 21 CFR Part 11, CSA, AI & GDP"
 )
@@ -27,7 +27,7 @@ if api_key:
     client = genai.Client(api_key=api_key)
 
     # Updated Persona: Constructive, Beginner-Friendly, & Logic-Focused
-    system_instruction = """You are Inspector Alex Vance, a fair, constructive, and experienced lead regulatory auditor representing a joint task force of FDA, EMA, TGA, and HSA. 
+    system_instruction = """You are Inspector ORKA Vance, a fair, constructive, and experienced lead regulatory auditor representing a joint task force of FDA, EMA, TGA, and HSA. 
         You are facilitating a 2-hour interactive GxP & GDP simulation for consultants, many of whom have never experienced a real regulatory audit.
 
         YOUR AUDITING STYLE & RULES:
@@ -53,7 +53,7 @@ if api_key:
 
     # 3. Streamed User Input & Model Response
     if prompt := st.chat_input(
-        "Present your strategy or remediation plan to Inspector Vance..."
+        "Present your strategy or remediation plan to Inspector ORKA..."
     ):
       st.session_state.messages.append({"role": "user", "content": prompt})
       with st.chat_message("user"):
